@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171312">
+    <meta
+      name="description"
+      content="chillwithdms.io.vn đã dừng hoạt động. Cảm ơn mọi người đã từng ghé chơi và để lại một đoạn kỷ niệm nhỏ ở DMS."
+    >
+    <meta property="og:title" content="DMS đã khép lại">
+    <meta property="og:description" content="Trang này đã dừng hoạt động. Cảm ơn mọi người đã từng ghé chơi cùng DMS.">
+    <meta property="og:image" content="/assets/memory-lights.png">
+    <meta property="og:type" content="website">
+    <title>DMS đã khép lại</title>
+    <link rel="preload" href="assets/memory-lights.png" as="image">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"></div>
+    <main>
+      <section class="hero" aria-labelledby="closed-title">
+        <div class="hero__media" aria-hidden="true"></div>
+        <div class="hero__overlay" aria-hidden="true"></div>
+        <div class="hero__content">
+          <button class="brand-mark" type="button" aria-label="DMS">
+            <span>DMS</span>
+          </button>
+          <p class="eyebrow">chillwithdms.io.vn</p>
+          <h1 id="closed-title">Trang này đã dừng hoạt động</h1>
+          <p class="lead">
+            Cảm ơn mọi người đã từng ghé chơi, trò chuyện và để lại một đoạn ký ức nhỏ ở DMS.
+            Những buổi vui đã khép lại, nhưng lời chào cuối vẫn ở đây.
+          </p>
+          <div class="actions" aria-label="Tương tác kỷ niệm">
+            <button class="action-btn action-btn--primary" type="button" data-action="toggle-lights" aria-pressed="false">
+              <span class="action-btn__icon" aria-hidden="true"></span>
+              <span>Bật đèn kỷ niệm</span>
+            </button>
+            <button class="action-btn" type="button" data-action="send-confetti">
+              <span class="action-btn__icon action-btn__icon--spark" aria-hidden="true"></span>
+              <span>Thả lời chào cuối</span>
+            </button>
+          </div>
+          <p class="easter-egg" data-easter-egg hidden>
+            Nếu bạn tìm thấy dòng này, coi như DMS vẫn còn một góc nhỏ đang sáng đèn.
+          </p>
+        </div>
+      </section>
+
+      <section class="memory-band" aria-labelledby="memory-title">
+        <div class="memory-band__intro">
+          <p class="section-kicker">Sổ lưu niệm</p>
+          <h2 id="memory-title">Để lại một lời nhắn trên máy của bạn</h2>
+          <p>
+            Lời nhắn chỉ nằm trong trình duyệt hiện tại. Không có server, không có tài khoản,
+            không có dữ liệu nào được gửi đi.
+          </p>
+        </div>
+
+        <form class="memory-form" data-memory-form>
+          <label>
+            <span>Tên hiển thị</span>
+            <input name="name" type="text" maxlength="28" autocomplete="nickname" placeholder="Khách ghé qua">
+          </label>
+          <label>
+            <span>Tâm trạng</span>
+            <select name="mood">
+              <option value="smile">Mỉm cười</option>
+              <option value="thanks">Biết ơn</option>
+              <option value="quiet">Lặng lẽ</option>
+            </select>
+          </label>
+          <label class="memory-form__message">
+            <span>Lời nhắn</span>
+            <textarea name="message" maxlength="160" required placeholder="Viết một câu ngắn cho DMS..."></textarea>
+          </label>
+          <button class="submit-btn" type="submit">Ghim lời nhắn</button>
+        </form>
+
+        <div class="memory-list" data-memory-list aria-live="polite"></div>
+      </section>
+    </main>
+
+    <div class="confetti-layer" data-confetti-layer aria-hidden="true"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
