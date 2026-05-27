@@ -15,6 +15,9 @@ test("closed page includes the required public message and deployable assets", (
 
   assert.match(html, /Trang này đã dừng hoạt động/);
   assert.match(html, /chillwithdms\.io\.vn/);
+  assert.match(html, /name="dms-count-api"/);
+  assert.match(html, /data-total-count/);
+  assert.match(html, /data-count-status/);
   assert.match(html, /Bật đèn kỷ niệm/);
   assert.match(html, /Thả lời chào cuối/);
   assert.match(html, /assets\/memory-lights\.png/);
@@ -54,7 +57,7 @@ test("interaction helpers sanitize visitor text and create local memory entries"
   assert.ok(entry.id.startsWith("memory-"));
 });
 
-test("confetti data is bounded and deterministic enough for rendering", () => {
+test("farewell effect data is bounded and includes a readable count label", () => {
   const script = readProjectFile("script.js");
   const sandbox = {
     window: {},
@@ -71,12 +74,19 @@ test("confetti data is bounded and deterministic enough for rendering", () => {
   vm.createContext(sandbox);
   vm.runInContext(script, sandbox);
 
-  const pieces = sandbox.window.DMSClosedPage.generateConfettiPieces(12);
+  const api = sandbox.window.DMSClosedPage;
+  assert.equal(api.formatGlobalCount(1234), "1.234");
+
+  const burst = api.createFarewellBurst(1234);
+  assert.equal(burst.label, "Đã gửi lời chào #1.234");
+
+  const pieces = api.generateFarewellPieces(12);
   assert.equal(pieces.length, 12);
   for (const piece of pieces) {
+    assert.ok(["note", "ribbon", "ring"].includes(piece.type));
     assert.ok(piece.left >= 0 && piece.left <= 100);
-    assert.ok(piece.duration >= 900 && piece.duration <= 1800);
-    assert.ok(piece.delay >= 0 && piece.delay <= 350);
+    assert.ok(piece.duration >= 1200 && piece.duration <= 2600);
+    assert.ok(piece.delay >= 0 && piece.delay <= 320);
   }
 });
 
@@ -86,4 +96,14 @@ test("light toggle has a visible lit-state treatment on the hero", () => {
   assert.match(css, /body\.is-lit\s+\.hero__media/);
   assert.match(css, /body\.is-lit\s+\.hero__overlay/);
   assert.match(css, /body\.is-lit\s+\.ambient/);
+});
+
+test("farewell effect has polished non-confetti visual layers", () => {
+  const css = readProjectFile("styles.css");
+
+  assert.match(css, /\.farewell-layer/);
+  assert.match(css, /\.farewell-note/);
+  assert.match(css, /\.farewell-ribbon/);
+  assert.match(css, /\.farewell-ring/);
+  assert.match(css, /@keyframes\s+farewell-rise/);
 });

@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/page-contract.test.mjs"
+    "test": "node --test tests/page-contract.test.mjs tests/worker-contract.test.mjs",
+    "test:page": "node --test tests/page-contract.test.mjs",
+    "test:worker": "node --test tests/worker-contract.test.mjs"
   }
 }

@@ -13,14 +13,26 @@ Mở `http://127.0.0.1:4173`.
 ## Kiểm tra
 
 ```powershell
-node --test tests/page-contract.test.mjs
+npm test
 ```
 
-## Deploy Cloudflare Pages
+## Deploy GitHub Pages
 
-- Framework preset: `None`
-- Build command: để trống
-- Build output directory: `/`
-- Production branch: `main`
+Repo đang dùng GitHub Pages với custom domain `chillwithdms.io.vn`.
 
-Sau khi deploy, vào Cloudflare Pages, thêm custom domain `chillwithdms.io.vn` và làm theo DNS record Cloudflare yêu cầu.
+## Bộ đếm lời chào
+
+API bộ đếm chạy bằng Cloudflare Worker tại:
+
+```text
+https://chillwithdms-counter.chillwithdms.workers.dev
+```
+
+Schema D1 nằm ở `worker/schema.sql`. Deploy Worker:
+
+```powershell
+cd worker
+npm install
+npm run d1:migrate
+npm run deploy
+```

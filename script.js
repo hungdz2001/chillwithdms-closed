@@ -1,5 +1,6 @@
 (function () {
   const STORAGE_KEY = "chillwithdms.localMemories";
+  const COUNT_PATH = "/count";
   const moods = {
     smile: "Mỉm cười",
     thanks: "Biết ơn",
@@ -12,6 +13,19 @@
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, maxLength);
+  }
+
+  function normalizeCount(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0) {
+      return 0;
+    }
+
+    return Math.floor(number);
+  }
+
+  function formatGlobalCount(value) {
+    return new Intl.NumberFormat("vi-VN").format(normalizeCount(value));
   }
 
   function createMemoryEntry(input) {
@@ -29,16 +43,80 @@
     };
   }
 
-  function generateConfettiPieces(count = 34) {
-    const palette = ["#f2b750", "#ffe0a0", "#a9322f", "#327a65", "#fffaf1"];
+  function generateFarewellPieces(count = 26) {
+    const types = ["note", "ribbon", "ring"];
+    const texts = ["Cảm ơn", "DMS", "Tạm biệt nhé", "Nhớ mãi"];
+    const colors = ["#ffe0a0", "#f2b750", "#43a07f", "#c4453f"];
+
     return Array.from({ length: count }, (_, index) => ({
-      id: `confetti-${Date.now()}-${index}`,
+      id: `farewell-${Date.now()}-${index}`,
+      type: types[index % types.length],
+      text: texts[index % texts.length],
+      color: colors[index % colors.length],
       left: Math.round(Math.random() * 100),
-      drift: Math.round((Math.random() * 140) - 70),
-      delay: Math.round(Math.random() * 350),
-      duration: 900 + Math.round(Math.random() * 900),
-      color: palette[index % palette.length]
+      bottom: 8 + Math.round(Math.random() * 18),
+      drift: Math.round((Math.random() * 170) - 85),
+      lift: 180 + Math.round(Math.random() * 170),
+      delay: Math.round(Math.random() * 320),
+      duration: 1200 + Math.round(Math.random() * 1400),
+      rotation: Math.round((Math.random() * 34) - 17),
+      scale: 82 + Math.round(Math.random() * 42)
     }));
+  }
+
+  function createFarewellBurst(count) {
+    const hasCount = count !== null && count !== undefined && count !== "";
+    const normalized = hasCount ? normalizeCount(count) : null;
+
+    return {
+      label: normalized === null
+        ? "Lời chào đã bay lên"
+        : `Đã gửi lời chào #${formatGlobalCount(normalized)}`,
+      pieces: generateFarewellPieces()
+    };
+  }
+
+  function getCountApiBase() {
+    const explicit = sanitizeText(window.DMS_COUNT_API_URL || "", 240);
+    if (explicit) {
+      return explicit.replace(/\/+$/, "");
+    }
+
+    const meta = document.querySelector("meta[name='dms-count-api']");
+    return sanitizeText(meta?.content || "", 240).replace(/\/+$/, "");
+  }
+
+  function getFetch() {
+    if (typeof window.fetch === "function") {
+      return window.fetch.bind(window);
+    }
+
+    if (typeof fetch === "function") {
+      return fetch;
+    }
+
+    return null;
+  }
+
+  async function requestGlobalCount(method = "GET") {
+    const baseUrl = getCountApiBase();
+    const fetcher = getFetch();
+
+    if (!baseUrl || !fetcher) {
+      throw new Error("count_api_unavailable");
+    }
+
+    const response = await fetcher(`${baseUrl}${COUNT_PATH}`, {
+      method,
+      headers: { Accept: "application/json" }
+    });
+
+    if (!response.ok) {
+      throw new Error(`count_api_${response.status}`);
+    }
+
+    const data = await response.json();
+    return normalizeCount(data?.count);
   }
 
   function readMemories() {
@@ -82,37 +160,96 @@
     }
   }
 
-  function launchConfetti(layer) {
-    const pieces = generateConfettiPieces();
-    for (const piece of pieces) {
+  function renderCount(elements, count, status, state = "ready") {
+    if (!elements.total || !elements.status || !elements.panel) {
+      return;
+    }
+
+    if (count !== null && count !== undefined) {
+      elements.total.textContent = formatGlobalCount(count);
+    }
+
+    elements.status.textContent = status;
+    elements.panel.dataset.state = state;
+  }
+
+  async function refreshGlobalCount(elements) {
+    renderCount(elements, null, "Đang kết nối bộ đếm", "loading");
+
+    try {
+      const count = await requestGlobalCount("GET");
+      renderCount(elements, count, "Đã kết nối bộ đếm", "ready");
+      return count;
+    } catch {
+      renderCount(elements, null, "Đang chờ kết nối bộ đếm", "offline");
+      return null;
+    }
+  }
+
+  async function incrementGlobalCount(elements) {
+    renderCount(elements, null, "Đang gửi lời chào", "loading");
+
+    try {
+      const count = await requestGlobalCount("POST");
+      renderCount(elements, count, "Cảm ơn bạn đã gửi lời chào", "ready");
+      return count;
+    } catch {
+      renderCount(elements, null, "Đã thả lời chào trên máy này", "offline");
+      return null;
+    }
+  }
+
+  function launchFarewell(layer, burst = createFarewellBurst(null)) {
+    const toast = document.createElement("strong");
+    toast.className = "farewell-toast";
+    toast.textContent = burst.label;
+    layer.append(toast);
+    setTimeout(() => toast.remove(), 2200);
+
+    for (const piece of burst.pieces) {
       const node = document.createElement("span");
-      node.className = "confetti-piece";
+      node.className = `farewell-piece farewell-${piece.type}`;
       node.style.left = `${piece.left}%`;
-      node.style.background = piece.color;
+      node.style.bottom = `${piece.bottom}%`;
+      node.style.color = piece.color;
       node.style.animationDelay = `${piece.delay}ms`;
       node.style.animationDuration = `${piece.duration}ms`;
       node.style.setProperty("--drift", `${piece.drift}px`);
+      node.style.setProperty("--lift", `-${piece.lift}px`);
+      node.style.setProperty("--turn", `${piece.rotation}deg`);
+      node.style.setProperty("--scale", `${piece.scale / 100}`);
+
+      if (piece.type === "note") {
+        node.textContent = piece.text;
+      }
+
       layer.append(node);
-      setTimeout(() => node.remove(), piece.duration + piece.delay + 80);
+      setTimeout(() => node.remove(), piece.duration + piece.delay + 120);
     }
   }
 
   function init() {
     const form = document.querySelector("[data-memory-form]");
     const list = document.querySelector("[data-memory-list]");
-    const confettiLayer = document.querySelector("[data-confetti-layer]");
+    const farewellLayer = document.querySelector("[data-farewell-layer]");
     const lightsButton = document.querySelector("[data-action='toggle-lights']");
-    const confettiButton = document.querySelector("[data-action='send-confetti']");
+    const farewellButton = document.querySelector("[data-action='send-farewell']");
     const brandMark = document.querySelector(".brand-mark");
     const easterEgg = document.querySelector("[data-easter-egg]");
+    const countElements = {
+      panel: document.querySelector("[data-count-panel]"),
+      total: document.querySelector("[data-total-count]"),
+      status: document.querySelector("[data-count-status]")
+    };
 
-    if (!form || !list || !confettiLayer || !lightsButton || !confettiButton || !brandMark || !easterEgg) {
+    if (!form || !list || !farewellLayer || !lightsButton || !farewellButton || !brandMark || !easterEgg) {
       return;
     }
 
     let entries = readMemories();
     let logoClicks = 0;
     renderMemories(list, entries);
+    refreshGlobalCount(countElements);
 
     lightsButton.addEventListener("click", () => {
       const lit = document.body.classList.toggle("is-lit");
@@ -120,8 +257,9 @@
       lightsButton.querySelector("span:last-child").textContent = lit ? "Tắt bớt ánh đèn" : "Bật đèn kỷ niệm";
     });
 
-    confettiButton.addEventListener("click", () => {
-      launchConfetti(confettiLayer);
+    farewellButton.addEventListener("click", async () => {
+      const count = await incrementGlobalCount(countElements);
+      launchFarewell(farewellLayer, createFarewellBurst(count));
     });
 
     brandMark.addEventListener("click", () => {
@@ -149,14 +287,17 @@
       saveMemories(entries);
       renderMemories(list, entries);
       form.reset();
-      launchConfetti(confettiLayer);
+      launchFarewell(farewellLayer, createFarewellBurst(null));
     });
   }
 
   window.DMSClosedPage = {
     sanitizeText,
     createMemoryEntry,
-    generateConfettiPieces
+    formatGlobalCount,
+    generateFarewellPieces,
+    createFarewellBurst,
+    requestGlobalCount
   };
 
   document.addEventListener("DOMContentLoaded", init);

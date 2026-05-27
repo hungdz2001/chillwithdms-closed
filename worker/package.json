@@ -1,0 +1,15 @@
+{
+  "name": "chillwithdms-counter-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "d1:create": "wrangler d1 create chillwithdms-counter-db",
+    "d1:migrate": "wrangler d1 execute chillwithdms-counter-db --remote --file=./schema.sql",
+    "test": "node --test ../tests/worker-contract.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.18.0"
+  }
+}

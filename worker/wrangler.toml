@@ -1,0 +1,10 @@
+name = "chillwithdms-counter"
+main = "src/index.js"
+compatibility_date = "2026-05-27"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chillwithdms-counter-db"
+database_id = "fe79ee47-5254-4d90-8121-bc3e0e0e8728"
