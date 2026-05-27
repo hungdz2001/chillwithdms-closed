@@ -57,10 +57,17 @@ button {
   inset: 0;
   z-index: -2;
   pointer-events: none;
+  opacity: 0.86;
   background:
     radial-gradient(circle at 18% 20%, rgba(242, 183, 80, 0.22), transparent 28rem),
     radial-gradient(circle at 82% 35%, rgba(50, 122, 101, 0.16), transparent 24rem),
     radial-gradient(circle at 50% 90%, rgba(169, 50, 47, 0.13), transparent 30rem);
+  transition: opacity 320ms ease, filter 320ms ease;
+}
+
+body.is-lit .ambient {
+  opacity: 1;
+  filter: brightness(1.35) saturate(1.35);
 }
 
 .hero {
@@ -84,6 +91,12 @@ button {
   background-position: center;
   transform: scale(1.02);
   filter: saturate(0.96) contrast(1.02);
+  transition: filter 420ms ease, transform 420ms ease;
+}
+
+body.is-lit .hero__media {
+  transform: scale(1.045);
+  filter: brightness(1.28) saturate(1.34) contrast(1.08);
 }
 
 .hero__overlay {
@@ -91,6 +104,13 @@ button {
   background:
     linear-gradient(90deg, rgba(13, 12, 11, 0.9) 0%, rgba(13, 12, 11, 0.68) 43%, rgba(13, 12, 11, 0.48) 100%),
     linear-gradient(180deg, rgba(13, 12, 11, 0.08) 0%, rgba(21, 18, 17, 0.94) 100%);
+  transition: background 420ms ease;
+}
+
+body.is-lit .hero__overlay {
+  background:
+    linear-gradient(90deg, rgba(13, 12, 11, 0.66) 0%, rgba(13, 12, 11, 0.42) 43%, rgba(13, 12, 11, 0.26) 100%),
+    linear-gradient(180deg, rgba(255, 198, 97, 0.08) 0%, rgba(21, 18, 17, 0.72) 100%);
 }
 
 .hero__content {
@@ -196,6 +216,15 @@ h1 {
   border-color: rgba(242, 183, 80, 0.72);
   color: #171312;
   background: linear-gradient(135deg, var(--amber), var(--amber-2));
+}
+
+body.is-lit [data-action="toggle-lights"] {
+  border-color: rgba(255, 250, 241, 0.72);
+  background: linear-gradient(135deg, #fff7d7, #ffc661);
+  box-shadow:
+    0 0 0 1px rgba(255, 250, 241, 0.22),
+    0 0 34px rgba(255, 198, 97, 0.48),
+    0 18px 48px rgba(0, 0, 0, 0.24);
 }
 
 .action-btn__icon {

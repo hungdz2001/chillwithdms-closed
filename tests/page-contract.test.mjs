@@ -79,3 +79,11 @@ test("confetti data is bounded and deterministic enough for rendering", () => {
     assert.ok(piece.delay >= 0 && piece.delay <= 350);
   }
 });
+
+test("light toggle has a visible lit-state treatment on the hero", () => {
+  const css = readProjectFile("styles.css");
+
+  assert.match(css, /body\.is-lit\s+\.hero__media/);
+  assert.match(css, /body\.is-lit\s+\.hero__overlay/);
+  assert.match(css, /body\.is-lit\s+\.ambient/);
+});
