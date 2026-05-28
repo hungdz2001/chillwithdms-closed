@@ -18,6 +18,8 @@ test("closed page includes the required public message and deployable assets", (
   assert.match(html, /name="dms-count-api"/);
   assert.match(html, /data-total-count/);
   assert.match(html, /data-count-status/);
+  assert.doesNotMatch(html, /Lời nhắn chỉ nằm trong trình duyệt hiện tại/);
+  assert.match(html, /mọi người cùng thấy/);
   assert.match(html, /Bật đèn kỷ niệm/);
   assert.match(html, /Thả lời chào cuối/);
   assert.match(html, /assets\/memory-lights\.png/);
@@ -55,6 +57,51 @@ test("interaction helpers sanitize visitor text and create local memory entries"
   assert.equal(entry.message, "Cảm ơn DMS <3");
   assert.equal(entry.moodLabel, "Mỉm cười");
   assert.ok(entry.id.startsWith("memory-"));
+});
+
+test("shared memory helpers normalize API entries and expose request methods", () => {
+  const script = readProjectFile("script.js");
+  const sandbox = {
+    window: {},
+    document: { addEventListener() {} },
+    localStorage: {
+      getItem() { return null; },
+      setItem() {}
+    },
+    navigator: {},
+    setTimeout() {},
+    clearTimeout() {}
+  };
+
+  vm.createContext(sandbox);
+  vm.runInContext(script, sandbox);
+
+  const api = sandbox.window.DMSClosedPage;
+  assert.equal(typeof api.requestSharedMemories, "function");
+  assert.equal(typeof api.submitSharedMemory, "function");
+
+  const entries = api.normalizeMemoryEntries([
+    {
+      id: 2,
+      name: "<b>Hưng</b>",
+      message: "  YÊU QUÁ  ",
+      mood: "unknown",
+      createdAt: "2026-05-28T08:00:00.000Z"
+    },
+    {
+      id: 1,
+      name: "Bạn cũ",
+      message: "Cảm ơn",
+      mood: "thanks",
+      createdAt: "2026-05-28T07:00:00.000Z"
+    }
+  ]);
+
+  assert.equal(entries[0].name, "Hưng");
+  assert.equal(entries[0].message, "YÊU QUÁ");
+  assert.equal(entries[0].mood, "smile");
+  assert.equal(entries[0].moodLabel, "Mỉm cười");
+  assert.equal(entries[1].moodLabel, "Biết ơn");
 });
 
 test("farewell effect data is bounded and includes a readable count label", () => {

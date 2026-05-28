@@ -1,6 +1,8 @@
 (function () {
   const STORAGE_KEY = "chillwithdms.localMemories";
   const COUNT_PATH = "/count";
+  const MEMORY_PATH = "/memories";
+  const MEMORY_LIMIT = 20;
   const moods = {
     smile: "Mỉm cười",
     thanks: "Biết ơn",
@@ -41,6 +43,32 @@
       moodLabel: moods[mood],
       createdAt: new Date().toISOString()
     };
+  }
+
+  function normalizeMood(value) {
+    return Object.prototype.hasOwnProperty.call(moods, value) ? value : "smile";
+  }
+
+  function normalizeMemoryEntries(entries) {
+    if (!Array.isArray(entries)) {
+      return [];
+    }
+
+    return entries
+      .map((entry) => {
+        const mood = normalizeMood(entry?.mood);
+        return {
+          id: entry?.id ?? `memory-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          name: sanitizeText(entry?.name, 28) || "Khách ghé qua",
+          message: sanitizeText(entry?.message, 160),
+          mood,
+          moodLabel: moods[mood],
+          createdAt: entry?.createdAt || entry?.created_at || new Date().toISOString()
+        };
+      })
+      .filter((entry) => entry.message)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, MEMORY_LIMIT);
   }
 
   function generateFarewellPieces(count = 26) {
@@ -119,16 +147,71 @@
     return normalizeCount(data?.count);
   }
 
+  async function requestSharedMemories() {
+    const baseUrl = getCountApiBase();
+    const fetcher = getFetch();
+
+    if (!baseUrl || !fetcher) {
+      throw new Error("memory_api_unavailable");
+    }
+
+    const response = await fetcher(`${baseUrl}${MEMORY_PATH}`, {
+      method: "GET",
+      headers: { Accept: "application/json" }
+    });
+
+    if (!response.ok) {
+      throw new Error(`memory_api_${response.status}`);
+    }
+
+    const data = await response.json();
+    return normalizeMemoryEntries(data?.memories);
+  }
+
+  async function submitSharedMemory(input) {
+    const baseUrl = getCountApiBase();
+    const fetcher = getFetch();
+    const entry = createMemoryEntry(input);
+
+    if (!entry.message) {
+      throw new Error("message_required");
+    }
+
+    if (!baseUrl || !fetcher) {
+      throw new Error("memory_api_unavailable");
+    }
+
+    const response = await fetcher(`${baseUrl}${MEMORY_PATH}`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: entry.name,
+        message: entry.message,
+        mood: entry.mood
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`memory_api_${response.status}`);
+    }
+
+    const data = await response.json();
+    return normalizeMemoryEntries([data?.memory])[0];
+  }
+
   function readMemories() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").slice(0, 8);
+      return normalizeMemoryEntries(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
     } catch {
       return [];
     }
   }
 
   function saveMemories(entries) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, 8)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MEMORY_LIMIT)));
   }
 
   function renderMemory(entry) {
@@ -250,6 +333,14 @@
     let logoClicks = 0;
     renderMemories(list, entries);
     refreshGlobalCount(countElements);
+    requestSharedMemories()
+      .then((sharedEntries) => {
+        entries = sharedEntries;
+        renderMemories(list, entries);
+      })
+      .catch(() => {
+        renderMemories(list, entries);
+      });
 
     lightsButton.addEventListener("click", () => {
       const lit = document.body.classList.toggle("is-lit");
@@ -269,22 +360,29 @@
       }
     });
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const formData = new FormData(form);
-      const entry = createMemoryEntry({
+      const input = {
         name: formData.get("name"),
         message: formData.get("message"),
         mood: formData.get("mood")
-      });
+      };
+      const entry = createMemoryEntry(input);
 
       if (!entry.message) {
         form.querySelector("textarea").focus();
         return;
       }
 
-      entries = [entry, ...entries].slice(0, 8);
-      saveMemories(entries);
+      try {
+        const sharedEntry = await submitSharedMemory(input);
+        entries = normalizeMemoryEntries([sharedEntry, ...entries]);
+      } catch {
+        entries = normalizeMemoryEntries([entry, ...entries]);
+        saveMemories(entries);
+      }
+
       renderMemories(list, entries);
       form.reset();
       launchFarewell(farewellLayer, createFarewellBurst(null));
@@ -294,10 +392,13 @@
   window.DMSClosedPage = {
     sanitizeText,
     createMemoryEntry,
+    normalizeMemoryEntries,
     formatGlobalCount,
     generateFarewellPieces,
     createFarewellBurst,
-    requestGlobalCount
+    requestGlobalCount,
+    requestSharedMemories,
+    submitSharedMemory
   };
 
   document.addEventListener("DOMContentLoaded", init);
